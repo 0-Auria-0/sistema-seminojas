@@ -3,6 +3,7 @@ const express = require('express');
 const { neon } = require('@neondatabase/serverless');
 const bodyParser = require('body-parser');
 const cors = require('cors');
+const bcrypt = require('bcryptjs');
 const { OAuth2Client } = require('google-auth-library');
 
 const app = express();
@@ -71,9 +72,10 @@ app.post('/api/auth/register', async (req, res) => {
     if (existing.length > 0) {
       return res.status(400).json({ success: false, error: 'Este e-mail já está cadastrado.' });
     }
+    const passwordHash = await bcrypt.hash(password, 10); // a senha nunca vai para o banco em texto puro
     const newUser = await sql`
       INSERT INTO users (name, email, password) 
-      VALUES (${name}, ${email}, ${password}) 
+      VALUES (${name}, ${email}, ${passwordHash})
       RETURNING id, name, email
     `;
     return res.json({ success: true, user: newUser[0] });
